@@ -9,6 +9,7 @@ on:
 # права токена
 permissions:
   contents: read
+  security-events: write
   
 # шаги 
 jobs:
@@ -48,10 +49,17 @@ jobs:
       - name: Enforce Security Gate
         run: python3 ci/sast_gate.py reports/sast/gosec.json
 
-      - name: Upload reports
+      - name: Upload reports as artifact
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: gosec-reports
           path: reports/sast/
           if-no-files-found: warn
+
+      - name: Upload SARIF to Code Scanning
+        if: ${{ always() }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: reports/sast/gosec.sarif
+          category: gosec
