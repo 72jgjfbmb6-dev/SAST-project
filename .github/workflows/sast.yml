@@ -1,13 +1,16 @@
 name: SAST
 
+# тригеры
 on:
   push:
   pull_request:
   workflow_dispatch:
 
+# права токена
 permissions:
   contents: read
-
+  
+# шаги 
 jobs:
   gosec:
     name: gosec / Security Gate
