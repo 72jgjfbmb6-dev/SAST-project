@@ -12,14 +12,15 @@ jobs:
   gosec:
     name: gosec / Security Gate
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout source
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@v5
         with:
           go-version: '1.26.x'
           cache: false
@@ -33,12 +34,20 @@ jobs:
           "$RUNNER_TEMP/sast-bin/gosec" -no-fail -fmt=json -out=reports/sast/gosec.json \
             -stdout -verbose=sarif ./... > reports/sast/gosec.sarif
 
+      - name: Verify Security Gate script exists
+        run: |
+          if [ ! -f ci/sast_gate.py ]; then
+            echo "ERROR: ci/sast_gate.py not found" >&2
+            exit 2
+          fi
+          ls -la ci/sast_gate.py
+
       - name: Enforce Security Gate
         run: python3 ci/sast_gate.py reports/sast/gosec.json
 
       - name: Upload reports
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: gosec-reports
           path: reports/sast/
