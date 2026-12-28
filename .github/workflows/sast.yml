@@ -9,6 +9,7 @@ on:
 # права токена
 permissions:
   contents: read
+  # для Code Scanning
   security-events: write
   
 # шаги 
@@ -19,6 +20,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout source
+        # Клонирование репозитория в runner
         uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -32,6 +34,8 @@ jobs:
       - name: Install gosec
         run: GOBIN="$RUNNER_TEMP/sast-bin" go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
 
+      # Сканирование без преждевременного падения
+      # Сохранение JSON/SARIF после блокировки
       - name: Scan and save reports
         run: |
           mkdir -p reports/sast
@@ -47,8 +51,10 @@ jobs:
           ls -la ci/sast_gate.py
 
       - name: Enforce Security Gate
+        # Принятие решения о блокировке
         run: python3 ci/sast_gate.py reports/sast/gosec.json
-
+        
+      # Сохранение отчёта даже при блокировке
       - name: Upload reports as artifact
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
