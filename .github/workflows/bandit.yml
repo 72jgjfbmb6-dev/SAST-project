@@ -1,0 +1,39 @@
+name: Bandit Security Gate
+
+# 1. Триггеры: пайплайн запускается при push в main и при создании/обновлении Pull Request
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# 2. Задачи (jobs)
+jobs:
+  bandit-scan:
+    # 3. Имя задачи, которое будет видно в интерфейсе GitHub Actions
+    name: Bandit scan (severity >= medium, gating)
+    # 4. Виртуальная машина GitHub (Ubuntu — стандарт для Python-проектов)
+    runs-on: ubuntu-latest
+
+    # 5. Шаги выполнения
+    steps:
+      # 6. Клонируем репозиторий в рабочую директорию раннера
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 7. Устанавливаем Python (нужен для pip install bandit)
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # 8. Устанавливаем Bandit. Версия зафиксирована для воспроизводимости.
+      - name: Install Bandit
+        run: pip install "bandit==1.9.4"
+
+      # 9. Запускаем Bandit с флагом -ll (medium + high).
+      #    Если будут найдены находки уровня MEDIUM или HIGH,
+      #    Bandit вернёт ненулевой код возврата, и шаг (а значит, и весь пайплайн) упадёт.
+      #    Это и есть Security Gate.
+      - name: Run Bandit (fail on medium/high)
+        run: bandit -r . -ll
